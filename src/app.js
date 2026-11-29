@@ -1,14 +1,18 @@
-import {chapterById, groups} from "./chapters.js?v=1.2";
-import {bank, byId, legacyById} from "./bank/index.js?v=1.2";
-import {buildPaper, createSession, earnedFor, freshData, paperOptions, pointsFor, readData, recordAnswer, recordGrade, sameAnswer, scoreSession, storageKey, tally} from "./engine.js?v=1.2";
-import {drawWave, escape} from "./display.js";
-import {bankPage, button, chapterPage, choices, customPage, empty, explanation, heading, hint, home, link, navigation, questionHeader, questionRow, rubric, wrongPage} from "./pages.js?v=1.2";
+import {chapterById, groups} from "./chapters.js?v=1.3";
+import {bank, byId, legacyById} from "./bank/index.js?v=1.3";
+import {buildPaper, createSession, earnedFor, freshData, paperOptions, pointsFor, readData, recordAnswer, recordGrade, sameAnswer, scoreSession, storageKey, tally} from "./engine.js?v=1.3";
+import {drawWave, escape} from "./display.js?v=1.3";
+import {bankPage, button, chapterPage, choices, customPage, empty, explanation, heading, hint, home, link, navigation, questionHeader, questionRow, rubric, wrongPage} from "./pages.js?v=1.3";
+import {bookById, readerHref, sourceBook} from "./book-catalog.js?v=1.3";
+import {attachBooks, bookSearch, detachBook, directory, libraryPage, parseBookLocation, restoreBooks} from "./library.js?v=1.3";
+import {refreshPdfPreview} from "./pdf-preview.js?v=1.3";
 const view = document.querySelector("#view");
 const main = document.querySelector("#main");
 const dialog = document.querySelector("#dialog");
 const feedback = document.querySelector("#feedback");
 const upload = document.querySelector("#import-file");
-const titles = {chapters: "章节练习", custom: "自由组卷", bank: "题库全览", wrong: "错题本", session: "正在练习", results: "练习小结"};
+const pdfUpload = document.querySelector("#pdf-file");
+const titles = {chapters: "章节练习", custom: "自由组卷", bank: "题库全览", books: "教材习题", wrong: "错题本", session: "正在练习", results: "练习小结"};
 let data = freshData();
 let afterConfirm = null;
 let openHint = false;
@@ -46,14 +50,16 @@ function go(target) {
 }
 
 function route() {
-  const [name, id] = location.hash.slice(1).split("/");
+  const [name, id, page] = location.hash.slice(1).split("/");
   if (name === "chapter" && Object.hasOwn(chapterById, id)) return {name, chapter: chapterById[id]};
+  if (name === "books") return {name, ...parseBookLocation(id, page)};
+  if (name === "bank") return {name, selectedBook: bookById.has(id) ? id : ""};
   return {name: Object.hasOwn(titles, name) ? name : "chapters"};
 }
 
 function render(moveFocus = false) {
   waveObserver?.disconnect();
-  const {name, chapter} = route();
+  const {name, chapter, book, page, selectedBook} = route();
   const pending = Object.values(data.stats).filter(entry => entry.pending).length;
   const active = name === "chapter" ? "chapters" : name;
   document.querySelector("#nav").innerHTML = navigation(active, pending);
@@ -62,12 +68,13 @@ function render(moveFocus = false) {
   if (name === "chapters") view.innerHTML = home(bank, data);
   if (name === "chapter") view.innerHTML = chapterPage(chapter, bank.filter(question => question.chapter === chapter.id));
   if (name === "custom") view.innerHTML = customPage();
-  if (name === "bank") view.innerHTML = bankPage();
+  if (name === "bank") view.innerHTML = bankPage(selectedBook);
+  if (name === "books") view.innerHTML = libraryPage(book, page, bank);
   if (name === "wrong") view.innerHTML = wrongPage(data);
   if (name === "session") view.innerHTML = data.session?.finished ? results() : sessionPage();
   if (name === "results") view.innerHTML = data.session?.finished ? results() : sessionPage();
 
-  const canvas = view.querySelector("canvas");
+  const canvas = view.querySelector(".hero canvas");
   if (canvas) {
     drawWave(canvas);
     waveObserver = new ResizeObserver(() => drawWave(canvas));
@@ -76,6 +83,7 @@ function render(moveFocus = false) {
   updateConfig();
   updateBank();
   updateWrong();
+  void refreshPdfPreview();
   if (moveFocus) {
     window.scrollTo(0, 0);
     main.focus({preventScroll: true});
@@ -89,7 +97,7 @@ function configState() {
   const selected = values.getAll("chapter");
   const level = values.get("level");
   const type = values.get("type");
-  const pool = bank.filter(q => selected.includes(q.chapter) &&
+  const pool = bank.filter(q => q.type !== "discussion" && selected.includes(q.chapter) &&
     (!level || level === q.difficulty) && (!type || type === q.type) &&
     (!values.has("unseen") || !data.stats[q.id]));
   return {form, selected, pool, count: Number(values.get("count")), order: values.get("order")};
@@ -125,7 +133,8 @@ function updateBank() {
       (!filters.get("chapter") || filters.get("chapter") === q.chapter) &&
       (!filters.get("level") || filters.get("level") === q.difficulty) &&
       (!filters.get("type") || filters.get("type") === q.type) &&
-      (!filters.get("source") || filters.get("source") === origin);
+      (!filters.get("source") || filters.get("source") === origin) &&
+      (!filters.get("book") || filters.get("book") === sourceBook(q.source)?.id);
   });
   document.querySelector("#bank-count").textContent = `${matches.length} 道题`;
   document.querySelector("#bank-list").innerHTML = matches.length
@@ -164,6 +173,7 @@ function confirm(title, detail, label, task) {
 }
 
 function start(ids, title) {
+  ids = ids.filter(id => byId.has(id) && byId.get(id).type !== "discussion");
   if (!ids.length) {
     showDialog("没有可练习的题目", "<p>可切换章节或调整筛选条件。</p>");
     return;
@@ -247,7 +257,7 @@ function results() {
 
 function review(q, result = null) {
   showDialog("题目与解析", questionHeader(q) + choices(q, [], true) + hint(q) +
-    explanation(q, result) + rubric(q, result) + `<div class="actions">${button("练此题", "start-one", q.id, "primary")}</div>`);
+    explanation(q, result) + rubric(q, result) + (q.type === "discussion" ? "" : `<div class="actions">${button("练此题", "start-one", q.id, "primary")}</div>`));
 }
 
 function showAnswerResult() {
@@ -290,13 +300,22 @@ function actions(action, value) {
   const session = data.session;
   const question = currentQuestion();
   if (action === "review") review(byId.get(value));
+  if (action === "attach-books") pdfUpload.click();
+  if (action === "detach-book") void detachBook(value, refreshLibrary);
+  if (action === "pdf-zoom") {
+    const preview = view.querySelector(".book-render");
+    const control = view.querySelector('[data-action="pdf-zoom"]');
+    const zoomed = preview.toggleAttribute("data-expanded");
+    control.setAttribute("aria-pressed", String(zoomed));
+    control.textContent = zoomed ? "适应宽度" : "放大页面";
+  }
   if (action === "review-result") review(sessionBank().get(value), session?.answers[value]);
   if (action === "start-one") start([value], "单题练习");
   if (action === "start-wrong") start(wrongMatches("pending").map(q => q.id), "错题复练");
   if (["start-chapter", "chapter-unseen", "chapter-short"].includes(action)) {
     const short = action === "chapter-short";
     const unseen = action === "chapter-unseen";
-    const ids = bank.filter(q => q.chapter === value && (q.type !== "written") === short && (!unseen || !data.stats[q.id])).map(q => q.id);
+    const ids = bank.filter(q => q.chapter === value && q.type !== "discussion" && (q.type !== "written") === short && (!unseen || !data.stats[q.id])).map(q => q.id);
     start(ids, chapterById[value].title + (short ? " · 概念与选择" : unseen ? " · 未做大题" : " · 章节大题"));
   }
   if (action === "toggle-chapters" || action === "toggle-group") {
@@ -357,10 +376,16 @@ function actions(action, value) {
 document.addEventListener("click", event => {
   const target = event.target.closest("[data-action]");
   if (target && !target.disabled) actions(target.dataset.action, target.dataset.value ?? "");
+  if (event.target.closest('dialog a[href^="#books/"]')) dialog.close();
   if (event.target.closest(".skip")) { event.preventDefault(); main.focus(); }
 });
 document.addEventListener("submit", event => {
   if (event.target.id === "bank-filters" || event.target.id === "wrong-filters") event.preventDefault();
+  if (event.target.id === "book-jump") {
+    event.preventDefault();
+    const {book} = route();
+    go(readerHref(book, event.target.elements.page.valueAsNumber).slice(1));
+  }
   if (event.target.id === "config") {
     event.preventDefault();
     const {pool, count, order} = configState();
@@ -378,6 +403,11 @@ document.addEventListener("input", event => {
   if (event.target.closest("#config")) updateConfig();
   if (event.target.closest("#bank-filters")) updateBank();
   if (event.target.closest("#wrong-filters")) updateWrong();
+  if (event.target.id === "book-search") {
+    const {book, page} = route();
+    bookSearch(book, event.target.value);
+    document.querySelector("#book-directory").innerHTML = directory(book, page, bank);
+  }
   if (event.target.id === "draft" && data.session && !data.session.finished) {
     data.session.drafts[currentQuestion().id] = event.target.value;
     save();
@@ -408,4 +438,14 @@ window.addEventListener("hashchange", () => render(true));
 window.addEventListener("storage", event => {
   if (event.storageArea === localStorage && (event.key === null || event.key === storageKey) && event.newValue === null) resetProgress();
 });
+function refreshLibrary() {
+  if (route().name === "books") render();
+}
+
+pdfUpload.addEventListener("change", () => {
+  const files = [...pdfUpload.files];
+  pdfUpload.value = "";
+  void attachBooks(files, refreshLibrary);
+});
 render();
+void restoreBooks(refreshLibrary);

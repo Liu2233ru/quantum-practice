@@ -180,7 +180,7 @@ export function readData(json, questions, legacyQuestions = questions) {
   }
   const input = data.session;
   let session = null;
-  if (input && Array.isArray(input.ids) && input.ids.length && input.ids.every(id => questions.has(id))) {
+  if (input && Array.isArray(input.ids) && input.ids.length && input.ids.every(id => questions.has(id) && questions.get(id).type !== "discussion")) {
     const scoring = input.scoring ?? 1;
     const sessionQuestions = scoring === 1 ? legacyQuestions : questions;
     if (new Set(input.ids).size !== input.ids.length || typeof input.label !== "string" || input.label.length > 120 ||

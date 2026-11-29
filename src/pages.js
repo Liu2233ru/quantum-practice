@@ -1,8 +1,9 @@
-import {chapterById, chapters, groups, levelNames, typeNames} from "./chapters.js?v=1.2";
-import {escape, icon, rich} from "./display.js";
-import {earnedFor, pointsFor} from "./engine.js?v=1.2";
+import {chapterById, chapters, groups, levelNames, typeNames} from "./chapters.js?v=1.3";
+import {escape, icon, rich} from "./display.js?v=1.3";
+import {earnedFor, pointsFor} from "./engine.js?v=1.3";
+import {bookById, books, readerHref, solutionPage, sourceBook, sourcePage} from "./book-catalog.js?v=1.3";
 
-const navItems = {chapters: "章节练习", custom: "自由组卷", bank: "题库全览", wrong: "错题本"};
+const navItems = {chapters: "章节练习", custom: "自由组卷", bank: "题库全览", books: "教材习题", wrong: "错题本"};
 export function navigation(active, pending) {
   return Object.entries(navItems).map(([key, title]) => `
     <a class="nav-link" href="#${key}" ${active === key ? 'aria-current="page"' : ""}>
@@ -37,7 +38,7 @@ export function home(bank, data) {
   return `<section class="hero">
     <div class="hero-copy"><p class="eyebrow">格里菲斯《量子力学概论》· 第 3 版</p><h1>量子力学练习册</h1>
     <p>逐章练习教材大题，对照每步推导和得分点自评。可跨章组满 100 分。</p>
-    <div class="actions">${link("组 100 分大题卷", "#custom", "hero-primary")}${link("开始第 1 章", "#chapter/g01", "hero-secondary")}</div></div>
+    <div class="actions">${link("组 100 分大题卷", "#custom", "hero-primary")}${link("翻阅教材习题", "#books", "hero-secondary")}</div></div>
     <figure class="hero-art"><canvas role="img" aria-label="高斯波包的实部与其上下包络"></canvas><figcaption>高斯波包 · 实部与包络</figcaption></figure>
   </section>
   ${data.session ? `<div class="notice resume"><span>${escape(data.session.label)} · 已答 ${Object.keys(data.session.answers).length} / ${data.session.ids.length} 题</span>${data.session.finished ? link("查看上次小结", "#results", "small") : link("继续练习", "#session", "small")}</div>` : ""}
@@ -60,13 +61,14 @@ function select(name, label, items, all) {
 }
 const levels = levelNames.map(level => [level, level]);
 const types = Object.entries(typeNames);
+const scoredTypes = types.filter(([type]) => type !== "discussion");
 const chapterOptions = chapters.map(ch => [ch.id, `${ch.label} · ${ch.title}`]);
 
 export function customPage() {
   return heading("自由组卷", "从所选范围抽题，保留每题原分值，卷面总分恰好 100 分。练习不限时。") + `
   <form id="config" class="panel flow">
     <div class="config-controls">
-      ${select("type", "题型", [types[0], ["", "混合题型"], ...types.slice(1)])}
+      ${select("type", "题型", [scoredTypes[0], ["", "混合题型"], ...scoredTypes.slice(1)])}
       ${select("level", "难度", levels, "全部难度")}
       ${select("count", "题量", [["0", "自动选题"]])}
       ${select("order", "抽题方式", [["random", "随机抽题"], ["ordered", "按题库顺序选题"]])}
@@ -86,22 +88,27 @@ export function customPage() {
 export function chapterPage(chapter, items) {
   const location = chapter.page ? `中文第 3 版 · 正文第 ${chapter.page} 页起` : "补充专题";
   const long = items.filter(q => q.type === "written");
-  const short = items.filter(q => q.type !== "written");
+  const short = items.filter(q => q.type !== "written" && q.type !== "discussion");
+  const reading = items.filter(q => q.type === "discussion");
   return heading(chapter.title, chapter.description, link("全部章节", "#chapters"), `${chapter.label} · ${location}`) + `
   <div class="panel flow">
     <div class="actions">${button(`练习本章 ${long.length} 道大题`, "start-chapter", chapter.id, "primary")}
       ${button("只做未做大题", "chapter-unseen", chapter.id)}${button("练习概念与选择", "chapter-short", chapter.id)}</div>
     <h2 class="bank-group-title">推导大题</h2><div class="list">${long.map(q => questionRow(q)).join("")}</div>
     <h2 class="bank-group-title">概念与选择</h2><div class="list">${short.map(q => questionRow(q)).join("")}</div>
+    ${reading.length ? `<h2 class="bank-group-title">阅读与讨论</h2><div class="list">${reading.map(q => questionRow(q)).join("")}</div>` : ""}
   </div>`;
 }
 
-export function bankPage() {
+export function bankPage(selectedBook) {
+  const titles = books.filter(book => book.id !== "manual").map(book => [book.id, book.label + " · " + book.edition]);
   return heading("题库全览", "按章节、知识点、教材题号或题型查找。") + `
     <div class="panel flow"><form id="bank-filters" class="filters">
       <label class="field search"><span>搜索</span><input type="search" name="query" placeholder="如 谐振子、贝尔、g02"></label>
       ${select("chapter", "章节", chapterOptions, "全部章节")}${select("level", "难度", levels, "全部难度")}${select("type", "题型", types, "全部题型")}
       ${select("source", "来源", [["book", "教材习题与改编"], ["site", "站内原创"]], "全部来源")}
+      <label class="field"><span>教材</span><select name="book"><option value="">全部教材</option>
+        ${titles.map(([id, title]) => `<option value="${id}"${id === selectedBook ? " selected" : ""}>${escape(title)}</option>`).join("")}</select></label>
     </form><p class="meta" id="bank-count" role="status"></p><div class="list" id="bank-list"></div></div>`;
 }
 
@@ -123,14 +130,15 @@ export function questionRow(question, record = null, mode = "") {
   const status = record?.misses && mode === "wrong"
     ? tag(record.pending ? "待订正" : "已订正", record.pending ? "pending" : "corrected") + ` <span>错过 ${record.misses} 次</span>` : "";
   return `<article class="card list-item"><div class="list-label"><h3>${escape(question.topic)}</h3>
-    <p>${chapter.label} · ${typeNames[question.type]} · ${question.difficulty} · ${pointsFor(question)} 分 ${status}</p>
+    <p>${chapter.label} · ${typeNames[question.type]} · ${question.difficulty} · ${scoreLabel(question)} ${status}</p>
     ${question.source ? `<p>${sourceText(question.source)}</p>` : ""}</div>
-    <div class="actions">${button("看解析", "review", id, "small")}${button(mode === "wrong" ? "重新做" : "练此题", "start-one", id, "small")}</div>
+    <div class="actions">${button(question.type === "discussion" ? "阅读题目与解析" : "看解析", "review", id, "small")}${question.type === "discussion" ? "" : button(mode === "wrong" ? "重新做" : "练此题", "start-one", id, "small")}</div>
     </article>`;
 }
 
 const letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
 export const letter = index => letters[index];
+const scoreLabel = question => question.type === "discussion" ? "不计分" : pointsFor(question) + " 分";
 
 function sourceText(source) {
   return escape([source.label, source.ref, source.page ? `正文第 ${source.page} 页` : ""].filter(Boolean).join(" · "));
@@ -138,8 +146,13 @@ function sourceText(source) {
 
 export function questionHeader(question) {
   const chapter = chapterById[question.chapter];
-  return `<div class="tags">${tag(`${chapter.label} · ${chapter.title}`)}${tag(typeNames[question.type])}${tag(question.difficulty)}${tag(`${pointsFor(question)} 分`)}</div>
+  const book = sourceBook(question.source);
+  const page = sourcePage(question.source, book);
+  const manual = solutionPage(question.source);
+  return `<div class="tags">${tag(`${chapter.label} · ${chapter.title}`)}${tag(typeNames[question.type])}${tag(question.difficulty)}${tag(scoreLabel(question))}</div>
     <h2 class="prompt-title">${escape(question.topic)}</h2>${question.source ? `<p class="meta source-note">${sourceText(question.source)}</p>` : ""}
+    ${book ? `<div class="actions source-actions">${link(page ? "在原书打开" : "打开教材目录", readerHref(book, page), "small")}
+      ${manual ? link("查阅第 2 版对应解答", readerHref(bookById.get("manual"), manual.page), "small") : ""}</div>` : ""}
     <div class="rich">${rich(question.prompt)}</div>
     ${question.parts ? `<ul class="part-outline" aria-label="小问分值">${question.parts.map(part => `<li>${rich(part.label)} <strong>${part.points} 分</strong></li>`).join("")}</ul>` : ""}`;
 }
@@ -162,6 +175,9 @@ export function hint(question, open = false) {
 }
 
 export function explanation(question, result = null) {
+  if (question.type === "discussion") {
+    return `<details class="analysis discussion-analysis"><summary>展开参考解析</summary><div class="rich">${rich(question.explanation)}</div></details>`;
+  }
   const maximum = pointsFor(question);
   const score = result ? `${earnedFor(question, result)} / ${maximum} 分` : "";
   if (question.parts) {

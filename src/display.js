@@ -16,6 +16,7 @@ export function rich(value) {
 
 const icons = {
   chapters: '<path d="M4 5a2 2 0 0 1 2-2h14v16H6a2 2 0 0 0 0 4h14M4 5v16m4-13h8m-8 4h6"/>',
+  books: '<path d="M4 4h4v16H4zm6 0h4v16h-4zm6.5 1 3.8-1 4 15-3.8 1z"/>',
   custom: '<path d="M3 6h6m4 0h8M3 12h11m4 0h3M3 18h3m4 0h11"/><circle cx="11" cy="6" r="2"/><circle cx="16" cy="12" r="2"/><circle cx="8" cy="18" r="2"/>',
   bank: '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 8h8m-8 4h8m-8 4h5"/>',
   wrong: '<path d="M4 11a8 8 0 1 1 2 6m-2-1v-5h5m3-4v5m0 0 3 2"/>',

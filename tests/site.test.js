@@ -3,6 +3,8 @@ import {readFileSync} from "node:fs";
 import test from "node:test";
 import vm from "node:vm";
 import {bank, byId, legacyById} from "../src/bank/index.js";
+import {appendixExercises} from "../src/bank/appendix.js";
+import {bookById, books, findBookFile, matchingSections, normalizeRef, sourcePage} from "../src/book-catalog.js";
 import {chapters, levelNames, typeNames} from "../src/chapters.js";
 import {buildPaper, createSession, earnedFor, freshData, paperOptions, paperTotal, pointsFor, readData, recordAnswer, recordGrade, sameAnswer, scoreSession, tally} from "../src/engine.js";
 
@@ -26,7 +28,8 @@ test("全部大题有逐步得分标注，保留分章覆盖并验证正则数�
     assert.ok(chapters.some(ch => ch.id === q.chapter) && q.id.startsWith(q.chapter + "-"), q.id);
     assert.ok(levelNames.includes(q.difficulty) && Object.hasOwn(typeNames, q.type), q.id);
     assert.ok(q.topic && q.prompt && q.hint, q.id);
-    assert.ok(Number.isInteger(pointsFor(q)) && pointsFor(q) > 0 && pointsFor(q) < paperTotal, q.id);
+    assert.ok(Number.isInteger(pointsFor(q)) && pointsFor(q) < paperTotal, q.id);
+    assert.equal(pointsFor(q) > 0, q.type !== "discussion", q.id);
     const rubric = [];
     if (q.type === "written") {
       assert.ok(q.parts.length >= 2, q.id);
@@ -40,6 +43,8 @@ test("全部大题有逐步得分标注，保留分章覆盖并验证正则数�
         assert.ok(q.source.label && q.source.ref, q.id);
         if (q.source.page !== undefined) assert.ok(Number.isInteger(q.source.page) && q.source.page > 0, q.id);
       }
+    } else if (q.type === "discussion") {
+      assert.ok(q.explanation.length > 60 && !q.options && !q.parts, q.id);
     } else {
       const options = q.type === "judgment" ? 2 : 4;
       assert.ok(q.explanation, q.id);
@@ -62,6 +67,41 @@ test("全部大题有逐步得分标注，保留分章覆盖并验证正则数�
       });
     }
   }
+});
+
+test("教材目录的书卷、区间和逐题链接有效，附录全 31 题已有解析", () => {
+  assert.equal(books.length, 5);
+  for (const book of books) {
+    assert.equal(findBookFile(book.bytes, book.sha.toUpperCase()), book);
+    assert.equal(findBookFile(book.bytes, "different"), undefined);
+    assert.ok(book.sections.length >= 7, book.id);
+    const refs = new Set();
+    for (const section of book.sections) {
+      assert.ok(section.from >= 1 && section.to >= section.from && section.to <= book.pages, section.title);
+      for (const item of section.items ?? []) {
+        assert.ok(item.ref && item.page >= section.from && item.page <= section.to, book.id + " " + item.ref);
+        assert.ok(!refs.has(item.ref), book.id + " " + item.ref);
+        refs.add(item.ref);
+      }
+    }
+  }
+  const griffiths = bookById.get("griffiths");
+  assert.equal(griffiths.sections.flatMap(section => section.items ?? []).length, 493);
+  assert.equal(appendixExercises.length, 31);
+  for (const q of appendixExercises) {
+    const hits = matchingSections(griffiths, q.source.ref).flatMap(s => s.items ?? []);
+    const match = hits.find(item => normalizeRef(item.ref) === normalizeRef(q.source.ref));
+    assert.equal(sourcePage(q.source), match.page, q.source.ref);
+  }
+});
+
+test("不计分的题不进入组卷，也不能作为旧练习意外恢复", () => {
+  const reading = bank.find(q => q.type === "discussion");
+  assert.deepEqual(paperOptions([reading]), {counts: [], closest: 0});
+  assert.deepEqual(buildPaper([reading], 0, "ordered"), []);
+  const data = freshData();
+  data.session = createSession([reading.id], "阅读");
+  assert.equal(readData(JSON.stringify(data), byId, legacyById).session, null);
 });
 
 test("难题和多步题使用细分分值，客观题分值随难度递增", () => {

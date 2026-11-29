@@ -1,5 +1,5 @@
-import {chapters} from "../chapters.js?v=1.2";
-import {studyPriority} from "../engine.js?v=1.2";
+import {chapters} from "../chapters.js?v=1.3";
+import {studyPriority} from "../engine.js?v=1.3";
 import {partA} from "./part-a.js";
 import {partB} from "./part-b.js";
 import {extra} from "./extra.js";
@@ -12,6 +12,10 @@ import {newJudgments} from "./judgments-v12.js";
 import {detailedA, newA} from "./detailed-a.js";
 import {detailedB, newB} from "./detailed-b.js";
 import {detailedExtra, newExtra} from "./detailed-extra.js";
+import {v13A} from "./v13-a.js";
+import {v13B} from "./v13-b.js";
+import {v13Extra} from "./v13-extra.js";
+import {appendixExercises} from "./appendix.js";
 
 const legacyWritten = [...bookA, ...bookB, ...bookExtra, ...gradedLegacy];
 const legacyObjective = [...partA, ...partB, ...extra, ...judgments];
@@ -51,7 +55,9 @@ const written = [
 const objective = [...legacyObjective, ...newJudgments].map(question => ({
   ...question, points: typePoints[question.type] + difficultyPoints[question.difficulty],
 }));
-const all = [...written, ...objective];
+const textbook = [...v13A, ...v13B, ...v13Extra, ...appendixExercises].map(question =>
+  question.type === "written" ? withStepScores(question) : {...question, points: 0});
+const all = [...written, ...objective, ...textbook];
 export const bank = chapters.flatMap(chapter => all.filter(question => question.chapter === chapter.id)
   .sort((a, b) => studyPriority(a) - studyPriority(b)));
 export const byId = new Map(bank.map(question => [question.id, question]));
