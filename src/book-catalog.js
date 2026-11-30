@@ -1,6 +1,6 @@
 import {griffithsSections} from "./bank/griffiths-index.js";
 import {manualSections, verifiedManualLinks} from "./bank/manual-index.js";
-import {shankarSections, cohen1Sections, cohen2Sections} from "./bank/supplementary-index.js";
+import {shankarSections, cohen1Sections, cohen2Sections} from "./bank/supplementary-index.js?v=1.3.1";
 
 export const books = [
   {id: "griffiths", label: "格里菲斯《量子力学概论》", edition: "中文版 · 原书第 3 版",
@@ -30,7 +30,10 @@ export function sourceBook(source) {
   if (source.label.includes("第二卷")) return bookById.get("cohen2");
 }
 
-export const normalizeRef = value => value.normalize("NFKC").toLowerCase().replace(/^(习题|练习|exercises?|problems?)\s*/,"").replace(/\s+/g,"");
+export const normalizeRef = value => value.normalize("NFKC").trim().toLowerCase()
+  .replace(/^(习题|练习|exercises?|problems?)\s*/, "")
+  .replace(/\s*\(含[^()]*\)\s*$/, "")
+  .replace(/\s+/g, "");
 
 export function sourcePage(source, book = sourceBook(source)) {
   if (!book) return;

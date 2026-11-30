@@ -184,6 +184,9 @@ textarea { min-height: 91px; resize: vertical; line-height: 1.6; }
 .source-actions { margin: 5px 0 11px; }
 .discussion-analysis summary { cursor: pointer; font-weight: 700; color: var(--accent-dark); }
 .discussion-analysis .rich { margin-top: 12px; }
+.answer-figure { margin: 16px 0 0; padding: 8px; border: 1px solid var(--line); border-radius: 8px; background: white; }
+.answer-figure img { display: block; width: min(100%, 620px); height: auto; margin-inline: auto; }
+.answer-figure figcaption { padding: 6px 4px 2px; text-align: center; color: var(--muted); font-size: .86rem; line-height: 1.5; }
 .book-tabs { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,168px),1fr)); gap: 8px; margin-bottom: 14px; }
 .book-tab { display: grid; gap: 4px; align-content: center; padding: 10px 12px; min-height: 66px; }
 .book-tab strong { font-size: .92rem; }

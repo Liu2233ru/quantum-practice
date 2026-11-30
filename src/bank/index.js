@@ -16,6 +16,13 @@ import {v13A} from "./v13-a.js";
 import {v13B} from "./v13-b.js";
 import {v13Extra} from "./v13-extra.js";
 import {appendixExercises} from "./appendix.js";
+import {nextWave} from "./v13-next-wave.js";
+import {nextShankar} from "./v13-next-shankar.js";
+import {nextCohenWaves} from "./v13-next-cohen-waves.js";
+import {nextScattering} from "./v13-next-scattering.js";
+import {nextExtra} from "./v13-next-extra.js";
+import {nextA} from "./v13-next-a.js";
+import {nextB} from "./v13-next-b.js";
 
 const legacyWritten = [...bookA, ...bookB, ...bookExtra, ...gradedLegacy];
 const legacyObjective = [...partA, ...partB, ...extra, ...judgments];
@@ -55,7 +62,10 @@ const written = [
 const objective = [...legacyObjective, ...newJudgments].map(question => ({
   ...question, points: typePoints[question.type] + difficultyPoints[question.difficulty],
 }));
-const textbook = [...v13A, ...v13B, ...v13Extra, ...appendixExercises].map(question =>
+const textbook = [
+  ...v13A, ...v13B, ...v13Extra, ...appendixExercises,
+  ...nextWave, ...nextA, ...nextB, ...nextScattering, ...nextShankar, ...nextCohenWaves, ...nextExtra,
+].map(question =>
   question.type === "written" ? withStepScores(question) : {...question, points: 0});
 const all = [...written, ...objective, ...textbook];
 export const bank = chapters.flatMap(chapter => all.filter(question => question.chapter === chapter.id)

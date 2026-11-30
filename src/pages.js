@@ -1,7 +1,7 @@
 import {chapterById, chapters, groups, levelNames, typeNames} from "./chapters.js?v=1.3";
 import {escape, icon, rich} from "./display.js?v=1.3";
 import {earnedFor, pointsFor} from "./engine.js?v=1.3";
-import {bookById, books, readerHref, solutionPage, sourceBook, sourcePage} from "./book-catalog.js?v=1.3";
+import {bookById, books, readerHref, solutionPage, sourceBook, sourcePage} from "./book-catalog.js?v=1.3.1";
 
 const navItems = {chapters: "章节练习", custom: "自由组卷", bank: "题库全览", books: "教材习题", wrong: "错题本"};
 export function navigation(active, pending) {
@@ -176,7 +176,7 @@ export function hint(question, open = false) {
 
 export function explanation(question, result = null) {
   if (question.type === "discussion") {
-    return `<details class="analysis discussion-analysis"><summary>展开参考解析</summary><div class="rich">${rich(question.explanation)}</div></details>`;
+    return `<details class="analysis discussion-analysis"><summary>展开参考解析</summary><div class="rich">${rich(question.explanation)}</div>${answerFigure(question)}</details>`;
   }
   const maximum = pointsFor(question);
   const score = result ? `${earnedFor(question, result)} / ${maximum} 分` : "";
@@ -189,6 +189,13 @@ export function explanation(question, result = null) {
     <p class="meta">参考答案 ${answer} · ${question.type === "multiple" ? "选项完全匹配" : "答案正确"}得 ${maximum} 分</p><div class="rich">${rich(question.explanation)}</div></section>`;
 }
 
+function answerFigure(question) {
+  if (!question.figure) return "";
+  const {file, alt, caption} = question.figure;
+  const source = new URL("../assets/solutions/" + encodeURIComponent(file), import.meta.url).href;
+  return `<figure class="answer-figure"><img src="${escape(source)}" alt="${escape(alt)}" loading="lazy" decoding="async"><figcaption>${escape(caption)}</figcaption></figure>`;
+}
+
 export function rubric(question, result = null, grading = false) {
   if (!question.parts) return "";
   const items = question.parts.map(({label, points, steps}, index) => {
@@ -199,7 +206,7 @@ export function rubric(question, result = null, grading = false) {
         <input type="number" name="part-score" min="0" max="${points}" step="0.5" required></label>` : score !== undefined ? `<strong class="part-score">${score} / ${points}</strong>` : ""}</div>
       <ol class="work-steps">${steps.map(step => `<li><span class="point-badge">${step.points ? "+" + step.points + " 分" : "核对"}</span><div class="rich">${rich(step.text)}</div></li>`).join("")}</ol></li>`;
   }).join("");
-  const details = `<h3 class="rubric-heading" tabindex="-1">逐步解析与得分点</h3>${grading ? '<p class="meta">核对每一步，再给小问评分。支持 0.5 分，未得分的小问填 0。</p>' : ""}<ol class="rubric-list">${items}</ol>`;
+  const details = `<h3 class="rubric-heading" tabindex="-1">逐步解析与得分点</h3>${grading ? '<p class="meta">核对每一步，再给小问评分。支持 0.5 分，未得分的小问填 0。</p>' : ""}<ol class="rubric-list">${items}</ol>${answerFigure(question)}`;
   return grading ? `<form id="grade-form" class="rubric">${details}
       <div class="actions"><button type="submit" class="btn primary">保存自评分</button><button type="button" class="btn" data-action="fill-score">填入满分</button></div></form>`
     : `<section class="rubric">${details}</section>`;

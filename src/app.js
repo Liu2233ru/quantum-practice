@@ -1,10 +1,10 @@
 import {chapterById, groups} from "./chapters.js?v=1.3";
-import {bank, byId, legacyById} from "./bank/index.js?v=1.3";
+import {bank, byId, legacyById} from "./bank/index.js?v=1.3.1";
 import {buildPaper, createSession, earnedFor, freshData, paperOptions, pointsFor, readData, recordAnswer, recordGrade, sameAnswer, scoreSession, storageKey, tally} from "./engine.js?v=1.3";
 import {drawWave, escape} from "./display.js?v=1.3";
-import {bankPage, button, chapterPage, choices, customPage, empty, explanation, heading, hint, home, link, navigation, questionHeader, questionRow, rubric, wrongPage} from "./pages.js?v=1.3";
-import {bookById, readerHref, sourceBook} from "./book-catalog.js?v=1.3";
-import {attachBooks, bookSearch, detachBook, directory, libraryPage, parseBookLocation, restoreBooks} from "./library.js?v=1.3";
+import {bankPage, button, chapterPage, choices, customPage, empty, explanation, heading, hint, home, link, navigation, questionHeader, questionRow, rubric, wrongPage} from "./pages.js?v=1.3.1";
+import {bookById, readerHref, sourceBook} from "./book-catalog.js?v=1.3.1";
+import {attachBooks, bookSearch, detachBook, directory, libraryPage, parseBookLocation, restoreBooks} from "./library.js?v=1.3.1";
 import {refreshPdfPreview} from "./pdf-preview.js?v=1.3";
 const view = document.querySelector("#view");
 const main = document.querySelector("#main");

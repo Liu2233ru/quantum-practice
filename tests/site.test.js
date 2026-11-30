@@ -4,7 +4,7 @@ import test from "node:test";
 import vm from "node:vm";
 import {bank, byId, legacyById} from "../src/bank/index.js";
 import {appendixExercises} from "../src/bank/appendix.js";
-import {bookById, books, findBookFile, matchingSections, normalizeRef, sourcePage} from "../src/book-catalog.js";
+import {bookById, books, findBookFile, matchingSections, normalizeRef, sourceBook, sourcePage} from "../src/book-catalog.js";
 import {chapters, levelNames, typeNames} from "../src/chapters.js";
 import {buildPaper, createSession, earnedFor, freshData, paperOptions, paperTotal, pointsFor, readData, recordAnswer, recordGrade, sameAnswer, scoreSession, tally} from "../src/engine.js";
 
@@ -102,6 +102,38 @@ test("不计分的题不进入组卷，也不能作为旧练习意外恢复", ()
   const data = freshData();
   data.session = createSession([reading.id], "阅读");
   assert.equal(readData(JSON.stringify(data), byId, legacyById).session, null);
+});
+
+test("已补齐的原书分区全部链接到站内解析，数值实验图可读取", () => {
+  const completed = {
+    griffiths: [/^第 1 章 /, /^第 6 章 /, /^第 9 章 /, /^第 10 章 /],
+    shankar: [/^第 4 章 /, /^第 8 章 /, /^第 9 章 /],
+    cohen1: [/KⅠ/, /HⅡ/, /JⅣ/, /GⅦ/],
+    cohen2: [/CⅧ/, /BⅨ/],
+  };
+  for (const [id, groups] of Object.entries(completed)) {
+    const book = bookById.get(id);
+    const solved = new Map(bank.filter(q => sourceBook(q.source)?.id === id)
+      .map(q => [normalizeRef(q.source.ref), q]));
+    for (const group of groups) {
+      const section = book.sections.find(s => group.test(s.title));
+      assert.ok(section?.items?.length, id + " " + group);
+      for (const item of section.items) {
+        const question = solved.get(normalizeRef(item.ref));
+        assert.ok(question, id + " " + item.ref);
+        assert.equal(sourcePage(question.source, book), item.page, item.ref);
+      }
+    }
+  }
+  assert.equal(normalizeRef("习题 1.9.2（含应用延伸）"), "1.9.2");
+  const illustrated = bank.filter(q => q.figure);
+  assert.ok(illustrated.some(q => q.id === "g01-u13"));
+  for (const q of illustrated) {
+    assert.match(q.figure.file, /^[a-z0-9-]+\.png$/);
+    assert.ok(q.figure.alt && q.figure.caption, q.id);
+    const png = readFileSync(new URL("../assets/solutions/" + q.figure.file, import.meta.url));
+    assert.equal(png.subarray(0, 8).toString("hex"), "89504e470d0a1a0a");
+  }
 });
 
 test("难题和多步题使用细分分值，客观题分值随难度递增", () => {

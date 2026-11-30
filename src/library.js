@@ -1,6 +1,6 @@
-import {bookById, books, findBookFile, matchingSections, normalizeRef, readerHref, solutionPage, sourceBook} from "./book-catalog.js?v=1.3";
+import {bookById, books, findBookFile, matchingSections, normalizeRef, readerHref, solutionPage, sourceBook} from "./book-catalog.js?v=1.3.1";
 import {escape} from "./display.js?v=1.3";
-import {button, heading} from "./pages.js?v=1.3";
+import {button, heading} from "./pages.js?v=1.3.1";
 
 const attached = new Map();
 const searches = new Map();
@@ -126,7 +126,9 @@ export function directory(book, page, bank) {
   return sections.map(section => {
     const entries = section.items ?? [];
     const range = `PDF ${section.from}–${section.to} 页`;
-    return `<details class="book-section" ${input ? "open" : ""}><summary>${escape(section.title)}<span class="book-range">${range}</span></summary>
+    const solved = entries.filter(item => solutions.has(normalizeRef(item.ref))).length;
+    const coverage = book.id !== "manual" && entries.length ? ` · 站内详解 ${solved}/${entries.length}` : "";
+    return `<details class="book-section" ${input ? "open" : ""}><summary>${escape(section.title)}<span class="book-range">${range}${coverage}</span></summary>
       <div class="book-section-content">
         <a class="btn small" href="${readerHref(book, section.from)}">${section.kind === "chapter" ? "打开章节" : book.id === "manual" ? "打开解答页" : "打开习题页"}</a>
         ${entries.length ? `<ul class="book-exercises">${entries.map(item => {
