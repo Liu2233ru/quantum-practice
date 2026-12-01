@@ -106,11 +106,25 @@ test("不计分的题不进入组卷，也不能作为旧练习意外恢复", ()
 
 test("已补齐的原书分区全部链接到站内解析，数值实验图可读取", () => {
   const completed = {
-    griffiths: [/^第 1 章 /, /^第 6 章 /, /^第 9 章 /, /^第 10 章 /],
+    griffiths: [/^第 1 章 /, /^第 5 章 /, /^第 6 章 /, /^第 8 章 /, /^第 9 章 /, /^第 10 章 /],
     shankar: [/^第 4 章 /, /^第 8 章 /, /^第 9 章 /],
-    cohen1: [/KⅠ/, /HⅡ/, /JⅣ/, /GⅦ/],
-    cohen2: [/CⅧ/, /BⅨ/],
+    cohen1: [/KⅠ/, /HⅡ/, /JⅣ/, /GⅦ/, /MⅤ/],
+    cohen2: [/CⅧ/, /BⅨ/, /EⅩⅢ/],
   };
+  for (const [bookId, chapter, includesRef, count] of [
+    ["shankar", /^第 1 章 /, /^1\.[1347]\./, 13],
+    ["griffiths", /^第 7 章 /, /^7\.(?:[1-9]|1[0-3])$/, 13],
+  ]) {
+    const book = bookById.get(bookId);
+    const solved = new Map(bank.filter(q => sourceBook(q.source)?.id === bookId)
+      .map(q => [normalizeRef(q.source.ref), q]));
+    const items = book.sections.find(s => chapter.test(s.title)).items.filter(item => includesRef.test(normalizeRef(item.ref)));
+    assert.equal(items.length, count);
+    for (const item of items) {
+      const question = solved.get(normalizeRef(item.ref));
+      assert.ok(question && sourcePage(question.source, book) === item.page, bookId + " " + item.ref);
+    }
+  }
   for (const [id, groups] of Object.entries(completed)) {
     const book = bookById.get(id);
     const solved = new Map(bank.filter(q => sourceBook(q.source)?.id === id)
@@ -127,7 +141,9 @@ test("已补齐的原书分区全部链接到站内解析，数值实验图可�
   }
   assert.equal(normalizeRef("习题 1.9.2（含应用延伸）"), "1.9.2");
   const illustrated = bank.filter(q => q.figure);
-  assert.ok(illustrated.some(q => q.id === "g01-u13"));
+  for (const exercise of ["g01-u13", "g05-u07", "g07-u07", "g08-v15", "g08-v30"]) {
+    assert.ok(illustrated.some(q => q.id === exercise), exercise);
+  }
   for (const q of illustrated) {
     assert.match(q.figure.file, /^[a-z0-9-]+\.png$/);
     assert.ok(q.figure.alt && q.figure.caption, q.id);

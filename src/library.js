@@ -1,6 +1,6 @@
-import {bookById, books, findBookFile, matchingSections, normalizeRef, readerHref, solutionPage, sourceBook} from "./book-catalog.js?v=1.3.1";
+import {bookById, books, findBookFile, matchingSections, normalizeRef, readerHref, solutionPage, sourceBook} from "./book-catalog.js?v=1.3.2";
 import {escape} from "./display.js?v=1.3";
-import {button, heading} from "./pages.js?v=1.3.1";
+import {button, heading} from "./pages.js?v=1.3.2";
 
 const attached = new Map();
 const searches = new Map();

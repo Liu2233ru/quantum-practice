@@ -1,7 +1,7 @@
 import {chapterById, chapters, groups, levelNames, typeNames} from "./chapters.js?v=1.3";
 import {escape, icon, rich} from "./display.js?v=1.3";
 import {earnedFor, pointsFor} from "./engine.js?v=1.3";
-import {bookById, books, readerHref, solutionPage, sourceBook, sourcePage} from "./book-catalog.js?v=1.3.1";
+import {bookById, books, readerHref, solutionPage, sourceBook, sourcePage} from "./book-catalog.js?v=1.3.2";
 
 const navItems = {chapters: "章节练习", custom: "自由组卷", bank: "题库全览", books: "教材习题", wrong: "错题本"};
 export function navigation(active, pending) {

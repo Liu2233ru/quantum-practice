@@ -1,6 +1,6 @@
 import {griffithsSections} from "./bank/griffiths-index.js";
 import {manualSections, verifiedManualLinks} from "./bank/manual-index.js";
-import {shankarSections, cohen1Sections, cohen2Sections} from "./bank/supplementary-index.js?v=1.3.1";
+import {shankarSections, cohen1Sections, cohen2Sections} from "./bank/supplementary-index.js?v=1.3.2";
 
 export const books = [
   {id: "griffiths", label: "格里菲斯《量子力学概论》", edition: "中文版 · 原书第 3 版",

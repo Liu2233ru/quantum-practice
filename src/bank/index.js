@@ -23,6 +23,10 @@ import {nextScattering} from "./v13-next-scattering.js";
 import {nextExtra} from "./v13-next-extra.js";
 import {nextA} from "./v13-next-a.js";
 import {nextB} from "./v13-next-b.js";
+import {wave2Identical} from "./v13-wave2-identical.js";
+import {wave2Extra} from "./v13-wave2-extra.js";
+import {wave2A} from "./v13-wave2-a.js";
+import {wave2B} from "./v13-wave2-b.js";
 
 const legacyWritten = [...bookA, ...bookB, ...bookExtra, ...gradedLegacy];
 const legacyObjective = [...partA, ...partB, ...extra, ...judgments];
@@ -65,6 +69,7 @@ const objective = [...legacyObjective, ...newJudgments].map(question => ({
 const textbook = [
   ...v13A, ...v13B, ...v13Extra, ...appendixExercises,
   ...nextWave, ...nextA, ...nextB, ...nextScattering, ...nextShankar, ...nextCohenWaves, ...nextExtra,
+  ...wave2Identical, ...wave2Extra, ...wave2A, ...wave2B,
 ].map(question =>
   question.type === "written" ? withStepScores(question) : {...question, points: 0});
 const all = [...written, ...objective, ...textbook];
